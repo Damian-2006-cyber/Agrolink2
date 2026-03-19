@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroLink — Interactive Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+
+/* ── PAGE BG ── */
+body{
+  font-family:'DM Sans',sans-serif;
+  background:#0f1a0d;
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;
+  position:relative;
+}
+body::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 30%,rgba(45,138,34,0.18) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 60% at 80% 70%,rgba(181,123,10,0.12) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+/* ── OUTER WRAP ── */
+.outer{
+  display:flex;gap:32px;align-items:flex-start;
+  padding:24px;z-index:1;
+  max-height:100vh;
+  overflow:hidden;
+}
+
+/* ── PHONE FRAME ── */
+.phone-frame{
+  width:375px;height:780px;
+  background:#111;border-radius:48px;
+  padding:10px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.08),
+    0 40px 80px rgba(0,0,0,0.7),
+    0 4px 16px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  position:relative;flex-shrink:0;
+}
+.phone-frame::before{
+  content:'';position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  width:100px;height:24px;background:#111;border-radius:0 0 16px 16px;
+  z-index:20;
+}
+.phone-screen{
+  width:100%;height:100%;
+  background:#fff;border-radius:40px;
+  overflow:hidden;position:relative;
+}
+
+/* ── SIDEBAR PANEL ── */
+.sidebar{
+  width:260px;color:#fff;flex-shrink:0;
+  display:flex;flex-direction:column;gap:16px;
+  max-height:780px;overflow-y:auto;
+}
+.sidebar::-webkit-scrollbar{display:none}
+.sidebar-title{
+  font-family:'DM Serif Display',serif;font-size:22px;color:#fff;
+  line-height:1.2;margin-bottom:4px;
+}
+.sidebar-sub{font-size:13px;color:rgba(255,255,255,0.5);line-height:1.6;}
+.nav-group{display:flex;flex-direction:column;gap:6px;}
+.nav-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.3);padding:0 4px;margin-bottom:2px;}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-radius:10px;cursor:pointer;transition:all .15s;
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);
+  color:rgba(255,255,255,0.7);font-size:13px;font-weight:500;
+  user-select:none;
+}
+.nav-btn:hover{background:rgba(255,255,255,0.08);color:#fff;}
+.nav-btn.active{background:rgba(45,138,34,0.2);border-color:rgba(45,138,34,0.4);color:#7ed668;}
+.nav-btn .icon{font-size:16px;width:20px;text-align:center;}
+.nav-btn .badge{margin-left:auto;background:rgba(45,138,34,0.3);color:#7ed668;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;}
+.role-toggle{
+  display:flex;background:rgba(255,255,255,0.06);border-radius:10px;padding:3px;
+  border:1px solid rgba(255,255,255,0.08);
+}
+.role-btn{
+  flex:1;padding:7px 8px;border-radius:7px;cursor:pointer;
+  font-size:12px;font-weight:600;text-align:center;transition:all .15s;
+  color:rgba(255,255,255,0.5);
+}
+.role-btn.active{background:rgba(45,138,34,0.3);color:#7ed668;}
+
+/* ── APP SCREENS ── */
+.screen{
+  position:absolute;inset:0;
+  background:#f8f7f2;
+  display:none;flex-direction:column;
+  animation:slideIn .25s ease;
+  overflow:hidden;
+}
+.screen.active{display:flex;}
+@keyframes slideIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── STATUS BAR ── */
+.statusbar{
+  height:44px;display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 20px 8px;background:#f8f7f2;flex-shrink:0;
+  font-size:12px;font-weight:600;color:#1a1a18;
+}
+
+/* ── VARS ── */
+:root{
+  --g50:#f0f9f0;--g100:#d4edcf;--g200:#a9da9a;--g400:#5cb94e;--g600:#2d8a22;--g800:#1a5214;
+  --a50:#fdf6e3;--a100:#faeab5;--a400:#e8a020;--a600:#b57b0a;--a800:#7a5205;
+  --b50:#ebf4ff;--b100:#bdd9fa;--b600:#1a65c0;--b800:#0d3f7a;
+  --r50:#fff0ed;--r600:#c03020;
+  --ink:#1a1a18;--ink2:#5a5a50;--ink3:#9a9a8a;
+  --surf:#ffffff;--surf2:#f4f3ee;--surf3:#ede9e0;
+  --bord:rgba(90,90,80,0.12);--bord2:rgba(90,90,80,0.22);
+  --radius:10px;--radius-lg:16px;
+}
+
+/* ── SCROLL AREA ── */
+.scroll-area{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+}
+.scroll-area::-webkit-scrollbar{width:3px;}
+.scroll-area::-webkit-scrollbar-track{background:transparent;}
+.scroll-area::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.15);border-radius:2px;}
+
+/* ── BOTTOM NAV ── */
+.bottomnav{
+  display:flex;background:#fff;border-top:1px solid var(--bord);
+  padding:8px 0 16px;flex-shrink:0;z-index:10;
+}
+.bnav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;transition:color .15s;color:var(--ink3);
+  font-size:10px;font-weight:500;padding:4px 0;
+}
+.bnav-item.active{color:var(--g600);}
+.bnav-icon{font-size:20px;line-height:1;}
+.bnav-dot{width:5px;height:5px;border-radius:50%;background:var(--g400);margin:0 auto;}
+
+/* ── COMMON COMPONENTS ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px 10px;background:#fff;border-bottom:1px solid var(--bord);
+  flex-shrink:0;
+}
+.topbar-title{font-size:17px;font-weight:700;color:var(--ink);}
+.back-btn{
+  width:32px;height:32px;border-radius:50%;background:var(--surf2);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:16px;color:var(--ink);border:1px solid var(--bord);
+}
+
+.card{
+  background:var(--surf);border-radius:var(--radius-lg);
+  border:1px solid var(--bord);padding:16px;
+}
+.section-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;
+  color:var(--ink3);padding:12px 20px 6px;
+}
+.tag{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;
+}
+.tag-g{background:var(--g50);color:var(--g800);border:1px solid var(--g100);}
+.tag-a{background:var(--a50);color:var(--a800);border:1px solid var(--a100);}
+.tag-r{background:var(--r50);color:var(--r600);}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:12px 20px;border-radius:10px;border:none;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  transition:all .12s;
+}
+.btn-primary{background:var(--g600);color:#fff;}
+.btn-primary:active{background:var(--g800);transform:scale(0.98);}
+.btn-secondary{background:var(--surf);border:1px solid var(--bord2);color:var(--ink);}
+.btn-full{width:100%;}
+
+/* ── RATING STARS ── */
+.stars{color:#f0a020;font-size:11px;letter-spacing:1px;}
+
+/* ════════════════════════════════
+   SCREEN 1 — HOME (FARMER)
+════════════════════════════════ */
+#screen-home .hero-header{
+  background:linear-gradient(145deg,var(--g800) 0%,var(--g600) 70%,#4a9a38 100%);
+  padding:16px 20px 20px;flex-shrink:0;position:relative;overflow:hidden;
+}
+#screen-home .hero-header::after{
+  content:'';position:absolute;right:-20px;top:-20px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,0.04);
+}
+.hero-greeting{font-size:13px;color:rgba(255,255,255,0.7);font-weight:500;}
+.hero-name{font-size:20px;font-weight:700;color:#fff;margin-top:1px;}
+.hero-avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,0.2);border:2px solid rgba(255,255,255,0.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.balance-card{
+  background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.18);
+  border-radius:14px;padding:14px 16px;margin-top:14px;
+}
+.bal-label{font-size:11px;color:rgba(255,255,255,0.65);font-weight:500;}
+.bal-amount{font-family:'DM Mono',monospace;font-size:24px;font-weight:500;color:#fff;margin:3px 0 2px;}
+.bal-sub{font-size:11px;color:rgba(255,255,255,0.55);}
+.quick-actions{display:flex;justify-content:space-around;padding:14px 16px;}
+.qa-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+.qa-icon{
+  width:44px;height:44px;border-radius:13px;
+  background:var(--surf);border:1px solid var(--bord);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  transition:all .12s;box-shadow:0 2px 8px rgba(0,0,0,0.06);
+}
+.qa-icon:active{transform:scale(0.94);}
+.qa-label{font-size:11px;font-weight:500;color:var(--ink2);}
+.alert-strip{
+  margin:0 16px 4px;background:var(--a50);border:1px solid var(--a100);
+  border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;
+  cursor:pointer;
+}
+.alert-strip-icon{font-size:18px;flex-shrink:0;}
+.alert-strip-title{font-size:12px;font-weight:700;color:var(--a800);}
+.alert-strip-body{font-size:11px;color:var(--a600);margin-top:1px;}
+.listing-row{
+  display:flex;align-items:center;gap:12px;padding:12px 20px;
+  border-bottom:1px solid var(--bord);cursor:pointer;transition:background .1s;
+}
+.listing-row:active{background:var(--surf2);}
+.listing-thumb{
+  width:44px;height:44px;border-radius:10px;background:var(--surf2);
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;
+}
+.listing-name{font-size:14px;font-weight:600;color:var(--ink);}
+.listing-meta{font-size:11px;color:var(--ink3);margin-top:2px;}
+.listing-price{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--g600);margin-left:auto;}
+.listing-badge{font-size:10px;color:var(--g600);background:var(--g50);border:1px solid var(--g100);border-radius:20px;padding:2px 8px;margin-left:auto;font-weight:600;}
+
+/* ════════════════════════════════
+   SCREEN 2 — MARKETPLACE
+════════════════════════════════ */
+#screen-market .search-bar{
+  padding:10px 16px;background:#fff;border-bottom:1px solid var(--bord);flex-shrink:0;
+  display:flex;gap:8px;
+}
+.search-input{
+  flex:1;padding:9px 14px 9px 36px;border-radius:10px;
+  border:1px solid var(--bord2);background:var(--surf2);
+  font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);
+  outline:none;
+}
+.search-input:focus{border-color:var(--g600);background:#fff;}
+.search-wrap{position:relative;flex:1;}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--ink3);}
+.filter-btn{
+  width:40px;height:40px;border-radius:10px;background:var(--g600);
+  display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0;
+}
+.chip-row{
+  display:flex;gap:8px;padding:10px 16px;overflow-x:auto;
+  background:#fff;border-bottom:1px solid var(--bord);flex-shrink:0;
+}
+.chip-row::-webkit-scrollbar{display:none;}
+.chip{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  white-space:nowrap;cursor:pointer;transition:all .12s;
+  background:var(--surf2);color:var(--ink2);border:1px solid var(--bord);
+}
+.chip.active{background:var(--g600);color:#fff;border-color:var(--g600);}
+.product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;}
+.product-card{
+  background:var(--surf);border-radius:var(--radius-lg);border:1px solid var(--bord);
+  overflow:hidden;cursor:pointer;transition:all .12s;
+}
+.product-card:active{transform:scale(0.97);}
+.product-img{
+  height:90px;background:var(--surf2);
+  display:flex;align-items:center;justify-content:center;font-size:40px;
+  border-bottom:1px solid var(--bord);
+}
+.product-body{padding:10px 12px;}
+.product-name{font-size:13px;font-weight:700;color:var(--ink);}
+.product-farmer{font-size:11px;color:var(--ink3);margin-top:2px;}
+.product-footer{
+  display:flex;align-items:center;justify-content:space-between;margin-top:8px;
+}
+.product-price{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--g600);}
+.product-rating{font-size:11px;color:var(--ink3);}
+.verified-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--g400);
+  display:inline-block;margin-right:3px;
+}
+
+/* ════════════════════════════════
+   SCREEN 3 — PRICE MAP
+════════════════════════════════ */
+#screen-map .map-header{
+  background:#fff;padding:12px 20px;border-bottom:1px solid var(--bord);flex-shrink:0;
+}
+.map-title{font-size:17px;font-weight:700;color:var(--ink);}
+.map-sub{font-size:12px;color:var(--ink3);margin-top:2px;}
+.crop-select-row{
+  display:flex;gap:8px;padding:10px 16px;overflow-x:auto;background:#fff;
+  border-bottom:1px solid var(--bord);flex-shrink:0;
+}
+.crop-select-row::-webkit-scrollbar{display:none;}
+.crop-chip{
+  display:flex;align-items:center;gap:5px;padding:7px 12px;
+  border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;
+  white-space:nowrap;transition:all .12s;
+  background:var(--surf2);color:var(--ink2);border:1px solid var(--bord);
+}
+.crop-chip.active{background:var(--g600);color:#fff;border-color:var(--g600);}
+.map-legend-bar{
+  display:flex;align-items:center;gap:10px;padding:8px 16px;
+  background:var(--surf2);border-bottom:1px solid var(--bord);flex-shrink:0;
+  font-size:11px;color:var(--ink2);flex-wrap:wrap;
+}
+.legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.legend-item{display:flex;align-items:center;gap:5px;}
+/* NIGERIA STATE GRID */
+.nigeria-grid{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:4px;
+  padding:14px 14px 10px;
+}
+.state-btn{
+  aspect-ratio:1;border-radius:7px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;font-weight:700;color:rgba(255,255,255,0.9);
+  transition:all .12s;border:2px solid transparent;
+  letter-spacing:0;
+}
+.state-btn:active,.state-btn:hover{transform:scale(1.1);z-index:2;position:relative;}
+.state-btn.low{background:#2d8a22;}
+.state-btn.mid{background:#d4a017;}
+.state-btn.high{background:#c03020;}
+.state-btn.selected{border-color:#fff;box-shadow:0 0 0 3px rgba(45,138,34,0.4);}
+/* BOTTOM SHEET */
+.bottom-sheet{
+  background:#fff;border-radius:20px 20px 0 0;border-top:1px solid var(--bord);
+  padding:0;flex-shrink:0;
+  box-shadow:0 -8px 24px rgba(0,0,0,0.08);
+}
+.sheet-handle{
+  width:36px;height:4px;border-radius:2px;background:var(--bord2);
+  margin:10px auto 12px;
+}
+.sheet-state-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px 12px;border-bottom:1px solid var(--bord);
+}
+.sheet-state-name{font-size:16px;font-weight:700;color:var(--ink);}
+.sheet-state-meta{font-size:11px;color:var(--ink3);margin-top:2px;}
+.price-rows{padding:10px 16px 12px;}
+.price-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;border-radius:8px;margin-bottom:6px;
+  border:1px solid var(--bord);background:var(--surf);cursor:default;
+}
+.price-row.selected-crop{background:var(--g50);border-color:var(--g100);}
+.price-row-name{font-size:13px;font-weight:600;color:var(--ink);}
+.price-row-range{font-size:10px;color:var(--ink3);margin-top:1px;}
+.price-row-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--g600);}
+.insight-box{
+  margin:0 16px 14px;background:var(--a50);border:1px solid var(--a100);
+  border-radius:10px;padding:10px 12px;
+}
+.insight-title{font-size:11px;font-weight:700;color:var(--a800);margin-bottom:3px;}
+.insight-text{font-size:12px;color:var(--a700);line-height:1.5;}
+
+/* ════════════════════════════════
+   SCREEN 4 — WALLET
+════════════════════════════════ */
+#screen-wallet .wallet-hero{
+  background:linear-gradient(145deg,#062040,var(--b600));
+  padding:20px 20px 24px;flex-shrink:0;
+}
+.wallet-label{font-size:12px;color:rgba(255,255,255,0.6);font-weight:500;}
+.wallet-amount{font-family:'DM Mono',monospace;font-size:28px;font-weight:500;color:#fff;margin:5px 0 4px;}
+.wallet-sub{font-size:12px;color:rgba(255,255,255,0.5);}
+.wallet-actions{display:flex;gap:10px;margin-top:16px;}
+.wallet-act-btn{
+  flex:1;padding:10px;border-radius:10px;
+  background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.18);
+  font-size:12px;font-weight:600;color:#fff;cursor:pointer;text-align:center;
+  transition:all .12s;
+}
+.wallet-act-btn:active{background:rgba(255,255,255,0.2);}
+.tx-row{
+  display:flex;align-items:center;gap:12px;padding:12px 20px;
+  border-bottom:1px solid var(--bord);cursor:default;
+}
+.tx-icon{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+.tx-icon.credit{background:var(--g50);}
+.tx-icon.debit{background:var(--r50);}
+.tx-name{font-size:14px;font-weight:600;color:var(--ink);}
+.tx-meta{font-size:11px;color:var(--ink3);margin-top:2px;}
+.tx-amount-credit{font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:var(--g600);margin-left:auto;}
+.tx-amount-debit{font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:var(--r600);margin-left:auto;}
+
+/* ════════════════════════════════
+   SCREEN 5 — LEARNING HUB
+════════════════════════════════ */
+#screen-learn .learn-hero{
+  background:linear-gradient(135deg,#1a3d0a,var(--g600));
+  padding:16px 20px 18px;flex-shrink:0;
+}
+.learn-hero-title{font-family:'DM Serif Display',serif;font-size:22px;color:#fff;margin-bottom:4px;}
+.learn-hero-sub{font-size:13px;color:rgba(255,255,255,0.7);}
+.ai-tip-card{
+  margin:14px 16px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);
+  border-radius:12px;padding:12px 14px;
+}
+.ai-tip-label{font-size:10px;font-weight:700;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;}
+.ai-tip-text{font-size:13px;color:#fff;line-height:1.6;}
+.learn-article{
+  display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--bord);cursor:pointer;
+  transition:background .1s;
+}
+.learn-article:active{background:var(--surf2);}
+.article-thumb{
+  width:60px;height:60px;border-radius:10px;background:var(--surf2);
+  display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;
+}
+.article-cat{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--g600);margin-bottom:3px;}
+.article-title{font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;}
+.article-meta{font-size:11px;color:var(--ink3);margin-top:4px;}
+.offline-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:600;background:var(--surf2);
+  border:1px solid var(--bord);border-radius:20px;padding:2px 8px;color:var(--ink3);
+}
+
+/* ════════════════════════════════
+   SCREEN 6 — PRODUCT DETAIL
+════════════════════════════════ */
+#screen-detail .detail-img{
+  height:180px;background:linear-gradient(135deg,#e8f5e0,#c8e8b0);
+  display:flex;align-items:center;justify-content:center;font-size:80px;
+  flex-shrink:0;
+}
+.detail-body{padding:16px 20px;}
+.detail-name{font-size:20px;font-weight:700;color:var(--ink);}
+.detail-price{font-family:'DM Mono',monospace;font-size:22px;font-weight:500;color:var(--g600);margin:4px 0;}
+.detail-price-sub{font-size:12px;color:var(--ink3);}
+.detail-tags{display:flex;gap:8px;margin:10px 0;}
+.farmer-row{
+  display:flex;align-items:center;gap:12px;padding:14px 0;
+  border-top:1px solid var(--bord);margin-top:14px;
+}
+.farmer-avatar{
+  width:42px;height:42px;border-radius:50%;background:var(--g100);
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;
+}
+.farmer-name{font-size:14px;font-weight:600;color:var(--ink);}
+.farmer-meta{font-size:11px;color:var(--ink3);margin-top:2px;}
+.info-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--bord);
+}
+.info-label{font-size:13px;color:var(--ink2);}
+.info-val{font-size:13px;font-weight:600;color:var(--ink);}
+.detail-actions{
+  padding:14px 20px;background:#fff;border-top:1px solid var(--bord);
+  display:flex;gap:10px;flex-shrink:0;
+}
+
+/* ════════════════════════════════
+   SCREEN 7 — ADD PRODUCE
+════════════════════════════════ */
+#screen-add .step-bar{
+  padding:12px 20px;background:#fff;border-bottom:1px solid var(--bord);flex-shrink:0;
+}
+.steps{display:flex;gap:6px;margin-bottom:6px;}
+.step-dot{flex:1;height:4px;border-radius:2px;background:var(--bord2);}
+.step-dot.done{background:var(--g600);}
+.step-dot.active{background:var(--g400);}
+.step-label{font-size:11px;color:var(--ink3);}
+.photo-upload{
+  margin:16px;background:var(--surf2);border:2px dashed var(--bord2);
+  border-radius:14px;height:140px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;transition:all .15s;
+}
+.photo-upload:hover{border-color:var(--g400);background:var(--g50);}
+.photo-upload-icon{font-size:36px;}
+.photo-upload-text{font-size:13px;font-weight:600;color:var(--ink2);}
+.photo-upload-sub{font-size:11px;color:var(--ink3);}
+.form-field{margin:0 16px 14px;}
+.field-label{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:5px;}
+.field-input{
+  width:100%;padding:11px 14px;border-radius:10px;
+  border:1px solid var(--bord2);background:var(--surf);
+  font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);
+  outline:none;transition:border .12s;
+}
+.field-input:focus{border-color:var(--g600);}
+.field-select{
+  width:100%;padding:11px 14px;border-radius:10px;
+  border:1px solid var(--bord2);background:var(--surf);
+  font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);
+  outline:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239a9a8a' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+.price-suggest{
+  background:var(--g50);border:1px solid var(--g100);border-radius:8px;
+  padding:8px 12px;margin-top:8px;font-size:12px;color:var(--g800);
+  display:flex;align-items:center;gap:6px;
+}
+.add-actions{
+  padding:14px 16px;background:#fff;border-top:1px solid var(--bord);
+  flex-shrink:0;
+}
+
+/* ════════════════════════════════
+   SCREEN 8 — ONBOARDING
+════════════════════════════════ */
+#screen-onboard{background:#fff;}
+#screen-onboard .onboard-bg{
+  height:260px;background:linear-gradient(160deg,var(--g800),var(--g600),#6ac050);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  position:relative;overflow:hidden;flex-shrink:0;
+}
+#screen-onboard .onboard-bg::before{
+  content:'';position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);
+  width:200%;height:80px;background:#fff;border-radius:50%;
+}
+.onboard-logo{font-size:52px;position:relative;z-index:1;}
+.onboard-brand{font-family:'DM Serif Display',serif;font-size:28px;color:#fff;position:relative;z-index:1;}
+.onboard-body{padding:28px 24px;}
+.onboard-title{font-family:'DM Serif Display',serif;font-size:26px;color:var(--ink);margin-bottom:8px;line-height:1.3;}
+.onboard-sub{font-size:14px;color:var(--ink2);line-height:1.6;margin-bottom:24px;}
+.role-cards{display:flex;gap:10px;margin-bottom:24px;}
+.role-card{
+  flex:1;padding:14px;border-radius:14px;border:2px solid var(--bord);
+  cursor:pointer;text-align:center;transition:all .15s;
+}
+.role-card.active{border-color:var(--g600);background:var(--g50);}
+.role-card-icon{font-size:28px;margin-bottom:6px;}
+.role-card-name{font-size:13px;font-weight:700;color:var(--ink);}
+.role-card-desc{font-size:11px;color:var(--ink3);margin-top:2px;}
+
+/* ════════════════════════════════
+   SCREEN — ORDERS
+════════════════════════════════ */
+#screen-orders .order-card{
+  margin:10px 16px;background:var(--surf);border-radius:var(--radius-lg);
+  border:1px solid var(--bord);padding:14px;cursor:pointer;
+  transition:all .12s;
+}
+#screen-orders .order-card:active{transform:scale(0.99);}
+.order-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.order-id{font-size:12px;color:var(--ink3);}
+.order-status{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.status-transit{background:#e0f0e8;color:var(--g800);}
+.status-pending{background:var(--a50);color:var(--a800);}
+.status-done{background:var(--g50);color:var(--g600);}
+.order-item{display:flex;align-items:center;gap:10px;}
+.order-emoji{font-size:24px;}
+.order-name{font-size:14px;font-weight:600;color:var(--ink);}
+.order-sub{font-size:12px;color:var(--ink3);margin-top:2px;}
+.order-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--bord);}
+.order-total{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:var(--ink);}
+.track-btn{font-size:12px;font-weight:700;color:var(--b600);cursor:pointer;}
+.progress-bar{height:4px;background:var(--bord2);border-radius:2px;margin:10px 0 4px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--g400),var(--g600));}
+.progress-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);}
+
+/* ── TRANSITIONS ── */
+.screen{transition:none;}
+</style>
+</head>
+<body>
+
+<div class="outer">
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:32px;height:32px;border-radius:8px;background:var(--g600);display:flex;align-items:center;justify-content:center;font-size:16px;">🌿</div>
+        <div style="font-size:18px;font-weight:700;color:#fff;font-family:'DM Serif Display',serif;">AgroLink</div>
+      </div>
+      <div class="sidebar-sub">Interactive prototype — click the screens to explore the app</div>
+    </div>
+
+    <div>
+      <div class="nav-label" style="margin-bottom:6px;">View as Role</div>
+      <div class="role-toggle">
+        <div class="role-btn active" id="role-farmer" onclick="setRole('farmer')">🌾 Farmer</div>
+        <div class="role-btn" id="role-buyer" onclick="setRole('buyer')">🏪 Buyer</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Screens</div>
+      <div class="nav-btn active" onclick="showScreen('home')" id="nav-home">
+        <span class="icon">🏠</span> Home Dashboard
+      </div>
+      <div class="nav-btn" onclick="showScreen('onboard')" id="nav-onboard">
+        <span class="icon">👋</span> Onboarding Flow
+      </div>
+      <div class="nav-btn" onclick="showScreen('market')" id="nav-market">
+        <span class="icon">🛒</span> Marketplace
+      </div>
+      <div class="nav-btn" onclick="showScreen('detail')" id="nav-detail">
+        <span class="icon">📦</span> Product Detail
+      </div>
+      <div class="nav-btn" onclick="showScreen('add')" id="nav-add">
+        <span class="icon">➕</span> Add Produce
+      </div>
+      <div class="nav-btn" onclick="showScreen('map')" id="nav-map">
+        <span class="icon">📍</span> Price Map
+        <span class="badge">NEW</span>
+      </div>
+      <div class="nav-btn" onclick="showScreen('wallet')" id="nav-wallet">
+        <span class="icon">💳</span> Wallet
+      </div>
+      <div class="nav-btn" onclick="showScreen('orders')" id="nav-orders">
+        <span class="icon">📋</span> Orders
+      </div>
+      <div class="nav-btn" onclick="showScreen('learn')" id="nav-learn">
+        <span class="icon">📚</span> Learning Hub
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px;">
+      <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Prototype Notes</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.5);line-height:1.6;">
+        • Tap states on the Price Map<br>
+        • Switch between Farmer/Buyer roles<br>
+        • All bottom nav tabs work<br>
+        • Product cards navigate to detail<br>
+        • Form fields are interactive
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PHONE ── -->
+  <div class="phone-frame">
+    <div class="phone-screen">
+
+      <!-- STATUS BAR (shared) -->
+
+      <!-- ══════════════════════════
+           SCREEN: ONBOARDING
+      ══════════════════════════ -->
+      <div class="screen" id="screen-onboard">
+        <div class="onboard-bg">
+          <div class="onboard-logo">🌿</div>
+          <div class="onboard-brand">AgroLink</div>
+        </div>
+        <div class="scroll-area">
+          <div class="onboard-body">
+            <div class="onboard-title">Nigeria's Agriculture Marketplace</div>
+            <div class="onboard-sub">Sell your produce at fair prices, access buyers directly, and track real-time market prices across all 36 states.</div>
+            <div style="font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">I am a...</div>
+            <div class="role-cards">
+              <div class="role-card active" id="ob-farmer" onclick="selectOnboardRole('farmer')">
+                <div class="role-card-icon">🌾</div>
+                <div class="role-card-name">Farmer</div>
+                <div class="role-card-desc">Sell produce & buy inputs</div>
+              </div>
+              <div class="role-card" id="ob-buyer" onclick="selectOnboardRole('buyer')">
+                <div class="role-card-icon">🏪</div>
+                <div class="role-card-name">Buyer</div>
+                <div class="role-card-desc">Source fresh produce</div>
+              </div>
+              <div class="role-card" id="ob-supplier" onclick="selectOnboardRole('supplier')">
+                <div class="role-card-icon">🏭</div>
+                <div class="role-card-name">Supplier</div>
+                <div class="role-card-desc">Sell agro-inputs</div>
+              </div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <div class="field-label" style="margin-bottom:5px;">Phone Number</div>
+              <input class="field-input" type="tel" placeholder="+234 800 000 0000" value="+234 803 456 7890">
+            </div>
+            <div style="margin-bottom:20px;">
+              <div class="field-label" style="margin-bottom:5px;">State</div>
+              <select class="field-select">
+                <option>Plateau State</option>
+                <option>Lagos State</option>
+                <option>Kano State</option>
+                <option>Kaduna State</option>
+                <option>Oyo State</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="showScreen('home')">Create Account — Free →</button>
+            <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--ink3);">Available in English · Hausa · Yoruba · Igbo</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: HOME (FARMER)
+      ══════════════════════════ -->
+      <div class="screen active" id="screen-home">
+        <div style="font-size:11px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;padding:10px 20px 0;background:#1a5214;">
+          <span style="color:rgba(255,255,255,0.8);">9:41</span>
+          <span style="color:rgba(255,255,255,0.8);">📶 100%</span>
+        </div>
+        <div id="screen-home-inner">
+          <!-- FARMER VIEW -->
+          <div id="home-farmer">
+            <div id="screen-home" class="hero-header" style="padding:10px 20px 18px;background:linear-gradient(145deg,#1a5214,#2d8a22);">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div class="hero-greeting">Good morning, 🌾</div>
+                  <div class="hero-name">Musa Ibrahim</div>
+                </div>
+                <div class="hero-avatar">MI</div>
+              </div>
+              <div class="balance-card">
+                <div class="bal-label">Wallet Balance</div>
+                <div class="bal-amount">₦ 84,500</div>
+                <div class="bal-sub">+₦12,000 this week · Escrow: ₦7,500</div>
+              </div>
+            </div>
+            <div class="quick-actions">
+              <div class="qa-item" onclick="showScreen('add')">
+                <div class="qa-icon">📦</div>
+                <div class="qa-label">Sell</div>
+              </div>
+              <div class="qa-item" onclick="showScreen('wallet')">
+                <div class="qa-icon">💳</div>
+                <div class="qa-label">Wallet</div>
+              </div>
+              <div class="qa-item" onclick="showScreen('map')">
+                <div class="qa-icon">📍</div>
+                <div class="qa-label">Prices</div>
+              </div>
+              <div class="qa-item" onclick="showScreen('orders')">
+                <div class="qa-icon">🚚</div>
+                <div class="qa-label">Orders</div>
+              </div>
+              <div class="qa-item" onclick="showScreen('learn')">
+                <div class="qa-icon">📚</div>
+                <div class="qa-label">Learn</div>
+              </div>
+            </div>
+          </div>
+          <!-- BUYER VIEW -->
+          <div id="home-buyer" style="display:none;">
+            <div style="padding:10px 20px 18px;background:linear-gradient(145deg,#062040,#1a65c0);">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div class="hero-greeting">Hello, Buyer 🏪</div>
+                  <div class="hero-name">Chioma Okafor</div>
+                </div>
+                <div class="hero-avatar" style="background:rgba(255,255,255,0.15);">CO</div>
+              </div>
+              <div class="balance-card">
+                <div class="bal-label">Wallet Balance</div>
+                <div class="bal-amount">₦ 245,000</div>
+                <div class="bal-sub">Lagos Island · Business Account ✓</div>
+              </div>
+            </div>
+            <div style="padding:10px 16px 4px;">
+              <div style="background:var(--surf2);border:1px solid var(--bord);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;" onclick="showScreen('market')">
+                <span style="font-size:16px;color:var(--ink3);">🔍</span>
+                <span style="font-size:13px;color:var(--ink3);">Search produce, farms, states...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-area">
+          <div class="alert-strip" onclick="showScreen('map')">
+            <div class="alert-strip-icon">📈</div>
+            <div>
+              <div class="alert-strip-title">Price Alert — Tomatoes</div>
+              <div class="alert-strip-body">Up 18% in Lagos today · Best time to sell south</div>
+            </div>
+            <span style="margin-left:auto;font-size:12px;color:var(--a600);">→</span>
+          </div>
+          <div class="alert-strip" style="background:var(--b50);border-color:var(--b100);">
+            <div class="alert-strip-icon">🌧</div>
+            <div>
+              <div class="alert-strip-title" style="color:var(--b800);">Rain expected Thursday</div>
+              <div class="alert-strip-body" style="color:#1a65c0;">Harvest tomatoes by Wednesday</div>
+            </div>
+          </div>
+          <div class="section-label">My Active Listings (3)</div>
+          <div class="listing-row" onclick="showScreen('detail')">
+            <div class="listing-thumb">🍅</div>
+            <div>
+              <div class="listing-name">Roma Tomatoes</div>
+              <div class="listing-meta">200 kg · Plateau State · 4 enquiries</div>
+            </div>
+            <div class="listing-price">₦2,500/bag</div>
+          </div>
+          <div class="listing-row" onclick="showScreen('detail')">
+            <div class="listing-thumb">🌽</div>
+            <div>
+              <div class="listing-name">Yellow Maize</div>
+              <div class="listing-meta">500 kg · Plateau State</div>
+            </div>
+            <div class="listing-price">₦9,800/bag</div>
+          </div>
+          <div class="listing-row" onclick="showScreen('detail')">
+            <div class="listing-thumb">🍠</div>
+            <div>
+              <div class="listing-name">Irish Potato</div>
+              <div class="listing-meta">300 kg · Jos North LGA</div>
+            </div>
+            <div class="listing-badge">3 new offers</div>
+          </div>
+          <div class="section-label">Recent Transactions</div>
+          <div class="tx-row">
+            <div class="tx-icon credit">💚</div>
+            <div>
+              <div class="tx-name">Order #2845 settled</div>
+              <div class="tx-meta">Tomatoes · Today 8:32 AM</div>
+            </div>
+            <div class="tx-amount-credit">+₦12,500</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon debit">❤️</div>
+            <div>
+              <div class="tx-name">NPK Fertilizer</div>
+              <div class="tx-meta">Input order · Yesterday</div>
+            </div>
+            <div class="tx-amount-debit">-₦8,000</div>
+          </div>
+          <div style="height:80px;"></div>
+        </div>
+        <div class="bottomnav">
+          <div class="bnav-item active" onclick="showScreen('home')"><div class="bnav-icon">🏠</div>Home</div>
+          <div class="bnav-item" onclick="showScreen('market')"><div class="bnav-icon">🛒</div>Market</div>
+          <div class="bnav-item" onclick="showScreen('map')"><div class="bnav-icon">📍</div>Map</div>
+          <div class="bnav-item" onclick="showScreen('learn')"><div class="bnav-icon">📚</div>Learn</div>
+          <div class="bnav-item" onclick="showScreen('orders')"><div class="bnav-icon">📋</div>Orders</div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: MARKETPLACE
+      ══════════════════════════ -->
+      <div class="screen" id="screen-market">
+        <div style="font-size:11px;display:flex;justify-content:space-between;padding:10px 20px 6px;background:#fff;font-weight:600;color:var(--ink);">
+          <span>9:41</span><span>📶 100%</span>
+        </div>
+        <div class="topbar" style="padding-top:4px;">
+          <div class="topbar-title">Marketplace</div>
+          <div style="display:flex;gap:8px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:var(--surf2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;border:1px solid var(--bord);">🔔</div>
+          </div>
+        </div>
+        <div class="search-bar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" placeholder="Search produce, farms, states..." value="">
+          </div>
+          <div class="filter-btn">⚙️</div>
+        </div>
+        <div class="chip-row">
+          <div class="chip active">All Produce</div>
+          <div class="chip">Vegetables</div>
+          <div class="chip">Grains</div>
+          <div class="chip">Tubers</div>
+          <div class="chip">Fruits</div>
+          <div class="chip">Livestock</div>
+        </div>
+        <div class="scroll-area">
+          <div class="product-grid">
+            <div class="product-card" onclick="showScreen('detail')">
+              <div class="product-img">🍅</div>
+              <div class="product-body">
+                <div class="product-name">Roma Tomatoes</div>
+                <div class="product-farmer"><span class="verified-dot"></span>Musa Farm, Plateau</div>
+                <div class="product-footer">
+                  <div class="product-price">₦2,500<span style="font-family:'DM Sans';font-size:10px;color:var(--ink3)">/bag</span></div>
+                  <div class="product-rating">⭐ 4.9</div>
+                </div>
+              </div>
+            </div>
+            <div class="product-card" onclick="showScreen('detail')">
+              <div class="product-img">🧅</div>
+              <div class="product-body">
+                <div class="product-name">Red Onion</div>
+                <div class="product-farmer"><span class="verified-dot"></span>Kano Farms Co.</div>
+                <div class="product-footer">
+                  <div class="product-price">₦18k<span style="font-family:'DM Sans';font-size:10px;color:var(--ink3)">/bag</span></div>
+                  <div class="product-rating">⭐ 4.8</div>
+                </div>
+              </div>
+            </div>
+            <div class="product-card" onclick="showScreen('detail')">
+              <div class="product-img">🍠</div>
+              <div class="product-body">
+                <div class="product-name">Irish Potato</div>
+                <div class="product-farmer"><span class="verified-dot"></span>Jos Highland Farm</div>
+                <div class="product-footer">
+                  <div class="product-price">₦13.5k<span style="font-family:'DM Sans';font-size:10px;color:var(--ink3)">/bag</span></div>
+                  <div class="product-rating">⭐ 4.9</div>
+                </div>
+              </div>
+            </div>
+            <div class="product-card" onclick="showScreen('detail')">
+              <div class="product-img">🌽</div>
+              <div class="product-body">
+                <div class="product-name">Yellow Maize</div>
+                <div class="product-farmer"><span class="verified-dot"></span>Benue Grain Hub</div>
+                <div class="product-footer">
+                  <div class="product-price">₦9,800<span style="font-family:'DM Sans';font-size:10px;color:var(--ink3)">/bag</span></div>
+                  <div class="product-rating">⭐ 4.7</div>
+                </div>
+              </div>
+            </div>
+            <div class="product-card" onclick="showScreen('detail')">
+              <div class="product-img">🫘</div>
+              <div class="product-body">
+                <div class="product-name">Soybeans</div>
+                <div class="product-farmer"><span class="verified-dot"></span>Kwara Agro</div>
+                <div class="product-footer">
+                  <div class="product-price">₦22k<span style="font-family:'DM Sans';font-size:10px;color:var(--ink3)">/bag</span></div>
+                  <div class="product-rating">⭐ 4.6</div>
+                </div>
+              </div>
+            </div>
+            <div class="product-card" onclick="showScreen('detail')">
+              <div class="product-img">🥜</div>
+              <div class="product-body">
+                <div class="product-name">Groundnuts</div>
+                <div class="product-farmer"><span class="verified-dot"></span>Jigawa Estate</div>
+                <div class="product-footer">
+                  <div class="product-price">₦28k<span style="font-family:'DM Sans';font-size:10px;color:var(--ink3)">/bag</span></div>
+                  <div class="product-rating">⭐ 4.8</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="height:80px;"></div>
+        </div>
+        <div class="bottomnav">
+          <div class="bnav-item" onclick="showScreen('home')"><div class="bnav-icon">🏠</div>Home</div>
+          <div class="bnav-item active"><div class="bnav-icon">🛒</div>Market</div>
+          <div class="bnav-item" onclick="showScreen('map')"><div class="bnav-icon">📍</div>Map</div>
+          <div class="bnav-item" onclick="showScreen('learn')"><div class="bnav-icon">📚</div>Learn</div>
+          <div class="bnav-item" onclick="showScreen('orders')"><div class="bnav-icon">📋</div>Orders</div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: PRICE MAP
+      ══════════════════════════ -->
+      <div class="screen" id="screen-map">
+        <div style="font-size:11px;display:flex;justify-content:space-between;padding:10px 20px 6px;background:#fff;font-weight:600;color:var(--ink);">
+          <span>9:41</span><span>📶 100%</span>
+        </div>
+        <div class="map-header">
+          <div class="map-title">🇳🇬 Nigeria Price Map</div>
+          <div class="map-sub">Tap any state · Updated 1h ago</div>
+        </div>
+        <div class="crop-select-row">
+          <div class="crop-chip active" onclick="selectCrop(this,'tomatoes')">🍅 Tomatoes</div>
+          <div class="crop-chip" onclick="selectCrop(this,'maize')">🌽 Maize</div>
+          <div class="crop-chip" onclick="selectCrop(this,'yam')">🍠 Yam</div>
+          <div class="crop-chip" onclick="selectCrop(this,'onion')">🧅 Onion</div>
+          <div class="crop-chip" onclick="selectCrop(this,'rice')">🍚 Rice</div>
+        </div>
+        <div class="map-legend-bar">
+          <span class="legend-item"><div class="legend-dot" style="background:#2d8a22;"></div>Low</span>
+          <span class="legend-item"><div class="legend-dot" style="background:#d4a017;"></div>Average</span>
+          <span class="legend-item"><div class="legend-dot" style="background:#c03020;"></div>High</span>
+          <span style="margin-left:auto;font-size:10px;color:var(--ink3);">Per basket</span>
+        </div>
+        <!-- STATE GRID -->
+        <div class="nigeria-grid" id="nigeria-grid">
+          <!-- States populated by JS -->
+        </div>
+        <!-- BOTTOM SHEET -->
+        <div class="bottom-sheet" id="map-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-state-header">
+            <div>
+              <div class="sheet-state-name" id="sheet-state-name">📍 Plateau State</div>
+              <div class="sheet-state-meta" id="sheet-state-meta">Jos Metropolis · 1h ago</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <span class="tag tag-g" id="sheet-buy-tag">✅ Best to Buy</span>
+            </div>
+          </div>
+          <div class="price-rows" id="price-rows">
+            <!-- populated by JS -->
+          </div>
+          <div class="insight-box">
+            <div class="insight-title">💡 Smart Insight</div>
+            <div class="insight-text" id="insight-text">Tomatoes in Plateau are ₦6,400 cheaper than Lagos. Best time to sell southbound.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: WALLET
+      ══════════════════════════ -->
+      <div class="screen" id="screen-wallet">
+        <div style="font-size:11px;display:flex;justify-content:space-between;padding:10px 20px 6px;background:#062040;font-weight:600;">
+          <span style="color:rgba(255,255,255,0.7);">9:41</span><span style="color:rgba(255,255,255,0.7);">📶 100%</span>
+        </div>
+        <div class="wallet-hero">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="wallet-label">Available Balance</div>
+              <div class="wallet-amount">₦ 84,500.00</div>
+              <div class="wallet-sub">Ledger ₦92,000 · Escrow ₦7,500</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;">👁</div>
+          </div>
+          <div class="wallet-actions">
+            <div class="wallet-act-btn">⬆ Top Up</div>
+            <div class="wallet-act-btn">⬇ Withdraw</div>
+            <div class="wallet-act-btn">➡ Send</div>
+          </div>
+        </div>
+        <div style="background:#fff;padding:10px 20px;border-bottom:1px solid var(--bord);display:flex;gap:6px;">
+          <div class="chip active" style="font-size:11px;padding:5px 12px;">All</div>
+          <div class="chip" style="font-size:11px;padding:5px 12px;">Credit</div>
+          <div class="chip" style="font-size:11px;padding:5px 12px;">Debit</div>
+          <div class="chip" style="font-size:11px;padding:5px 12px;">Escrow</div>
+        </div>
+        <div class="scroll-area">
+          <div class="section-label">Recent Transactions</div>
+          <div class="tx-row">
+            <div class="tx-icon credit">💚</div>
+            <div><div class="tx-name">Order #2845 — Tomatoes</div><div class="tx-meta">Chioma Okafor · Today 8:32 AM</div></div>
+            <div class="tx-amount-credit">+₦12,500</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon debit">❤️</div>
+            <div><div class="tx-name">NPK Fertilizer — Input</div><div class="tx-meta">AgroDealer Kaduna · Yesterday</div></div>
+            <div class="tx-amount-debit">-₦8,000</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon credit">💚</div>
+            <div><div class="tx-name">Order #2811 — Maize</div><div class="tx-meta">Dangote Foods · 2 days ago</div></div>
+            <div class="tx-amount-credit">+₦24,000</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon credit">🔒</div>
+            <div><div class="tx-name">Escrow Released</div><div class="tx-meta">Order #2788 confirmed delivery</div></div>
+            <div class="tx-amount-credit">+₦18,000</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon debit">❤️</div>
+            <div><div class="tx-name">Bank Withdrawal</div><div class="tx-meta">GTBank ···4523 · 4 days ago</div></div>
+            <div class="tx-amount-debit">-₦50,000</div>
+          </div>
+          <div style="height:40px;"></div>
+        </div>
+        <div class="bottomnav">
+          <div class="bnav-item" onclick="showScreen('home')"><div class="bnav-icon">🏠</div>Home</div>
+          <div class="bnav-item" onclick="showScreen('market')"><div class="bnav-icon">🛒</div>Market</div>
+          <div class="bnav-item" onclick="showScreen('map')"><div class="bnav-icon">📍</div>Map</div>
+          <div class="bnav-item active"><div class="bnav-icon">💳</div>Wallet</div>
+          <div class="bnav-item" onclick="showScreen('orders')"><div class="bnav-icon">📋</div>Orders</div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: LEARNING HUB
+      ══════════════════════════ -->
+      <div class="screen" id="screen-learn">
+        <div style="font-size:11px;display:flex;justify-content:space-between;padding:10px 20px 6px;background:#1a3d0a;font-weight:600;">
+          <span style="color:rgba(255,255,255,0.7);">9:41</span><span style="color:rgba(255,255,255,0.7);">📶 100%</span>
+        </div>
+        <div class="learn-hero">
+          <div class="learn-hero-title">Learning Hub</div>
+          <div class="learn-hero-sub">Daily tips + expert guides for your crops</div>
+          <div class="ai-tip-card">
+            <div class="ai-tip-label">🤖 AI Tip for Musa — Today</div>
+            <div class="ai-tip-text">Your tomatoes are entering flowering stage. Reduce nitrogen, increase potassium. Light watering every 3 days in this dry season.</div>
+          </div>
+        </div>
+        <div class="chip-row">
+          <div class="chip active">All Topics</div>
+          <div class="chip">Pest Control</div>
+          <div class="chip">Irrigation</div>
+          <div class="chip">Storage</div>
+          <div class="chip">Finance</div>
+        </div>
+        <div class="scroll-area">
+          <div class="learn-article">
+            <div class="article-thumb">🌱</div>
+            <div>
+              <div class="article-cat">Soil Health</div>
+              <div class="article-title">How to improve your soil for next planting season</div>
+              <div class="article-meta">8 min read · <span class="offline-pill">📥 Saved</span></div>
+            </div>
+          </div>
+          <div class="learn-article">
+            <div class="article-thumb">🐛</div>
+            <div>
+              <div class="article-cat">Pest Control</div>
+              <div class="article-title">Identifying and treating Early Blight in tomatoes</div>
+              <div class="article-meta">5 min read · ▶ Audio available</div>
+            </div>
+          </div>
+          <div class="learn-article">
+            <div class="article-thumb">💧</div>
+            <div>
+              <div class="article-cat">Irrigation</div>
+              <div class="article-title">Drip irrigation setup for small farms — step by step</div>
+              <div class="article-meta">12 min read · Video included</div>
+            </div>
+          </div>
+          <div class="learn-article">
+            <div class="article-thumb">📦</div>
+            <div>
+              <div class="article-cat">Post-Harvest</div>
+              <div class="article-title">Extending shelf life: cold chain basics for tomatoes</div>
+              <div class="article-meta">6 min read · <span class="offline-pill">📥 Saved</span></div>
+            </div>
+          </div>
+          <div class="learn-article">
+            <div class="article-thumb">💰</div>
+            <div>
+              <div class="article-cat">Farm Finance</div>
+              <div class="article-title">How to apply for an AGSMEIS loan in 5 steps</div>
+              <div class="article-meta">4 min read</div>
+            </div>
+          </div>
+          <div style="height:80px;"></div>
+        </div>
+        <div class="bottomnav">
+          <div class="bnav-item" onclick="showScreen('home')"><div class="bnav-icon">🏠</div>Home</div>
+          <div class="bnav-item" onclick="showScreen('market')"><div class="bnav-icon">🛒</div>Market</div>
+          <div class="bnav-item" onclick="showScreen('map')"><div class="bnav-icon">📍</div>Map</div>
+          <div class="bnav-item active"><div class="bnav-icon">📚</div>Learn</div>
+          <div class="bnav-item" onclick="showScreen('orders')"><div class="bnav-icon">📋</div>Orders</div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: PRODUCT DETAIL
+      ══════════════════════════ -->
+      <div class="screen" id="screen-detail">
+        <div style="position:absolute;top:10px;left:16px;z-index:10;">
+          <div class="back-btn" onclick="showScreen('market')" style="background:rgba(255,255,255,0.9);">←</div>
+        </div>
+        <div style="position:absolute;top:10px;right:16px;z-index:10;">
+          <div class="back-btn" style="background:rgba(255,255,255,0.9);">🔖</div>
+        </div>
+        <div class="scroll-area">
+          <div class="detail-img">🍅</div>
+          <div class="detail-body">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+              <div>
+                <div class="detail-name">Roma Tomatoes</div>
+                <div class="detail-price">₦2,500 <span class="detail-price-sub">/ basket (20kg)</span></div>
+              </div>
+              <div style="text-align:right;">
+                <div class="stars">★★★★★</div>
+                <div style="font-size:11px;color:var(--ink3);">4.9 (48 reviews)</div>
+              </div>
+            </div>
+            <div class="detail-tags">
+              <span class="tag tag-g">✅ Verified</span>
+              <span class="tag tag-a">🌿 Organic</span>
+              <span class="tag" style="background:var(--surf2);color:var(--ink2);border:1px solid var(--bord);">📍 Plateau</span>
+            </div>
+            <div class="farmer-row">
+              <div class="farmer-avatar">👨‍🌾</div>
+              <div>
+                <div class="farmer-name">Musa Ibrahim</div>
+                <div class="farmer-meta">⭐ 4.9 · 68 completed orders · NIN verified</div>
+              </div>
+              <div style="margin-left:auto;background:var(--surf2);border:1px solid var(--bord);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Chat</div>
+            </div>
+            <div class="info-row"><div class="info-label">Quantity available</div><div class="info-val">200 kg (10 baskets)</div></div>
+            <div class="info-row"><div class="info-label">Freshness</div><div class="info-val">🟢 Harvested 2 days ago</div></div>
+            <div class="info-row"><div class="info-label">Min. order</div><div class="info-val">2 baskets (40 kg)</div></div>
+            <div class="info-row"><div class="info-label">Location</div><div class="info-val">Jos North LGA, Plateau</div></div>
+            <div class="info-row" style="border-bottom:none;"><div class="info-label">Delivery</div><div class="info-val">Available · GIG Logistics</div></div>
+            <div style="background:var(--g50);border:1px solid var(--g100);border-radius:10px;padding:12px;margin-top:12px;">
+              <div style="font-size:11px;font-weight:700;color:var(--g800);margin-bottom:4px;">📊 Price Context</div>
+              <div style="font-size:12px;color:var(--g800);">Plateau avg: ₦2,100 · Lagos avg: ₦8,500 · <strong>You save ₦6,000</strong> buying here</div>
+            </div>
+          </div>
+          <div style="height:80px;"></div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-secondary" style="flex:1;font-size:13px;">💬 Chat</button>
+          <button class="btn btn-primary" style="flex:2;font-size:13px;" onclick="showScreen('orders')">🛒 Place Order</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: ADD PRODUCE
+      ══════════════════════════ -->
+      <div class="screen" id="screen-add">
+        <div style="font-size:11px;display:flex;justify-content:space-between;padding:10px 20px 6px;background:#fff;font-weight:600;color:var(--ink);">
+          <span>9:41</span><span>📶 100%</span>
+        </div>
+        <div class="topbar" style="padding-top:4px;">
+          <div class="back-btn" onclick="showScreen('home')">←</div>
+          <div class="topbar-title">List Your Produce</div>
+          <div style="width:32px;"></div>
+        </div>
+        <div class="step-bar">
+          <div class="steps">
+            <div class="step-dot done"></div>
+            <div class="step-dot active"></div>
+            <div class="step-dot"></div>
+            <div class="step-dot"></div>
+          </div>
+          <div class="step-label">Step 2 of 4 — Product Details</div>
+        </div>
+        <div class="scroll-area">
+          <div class="photo-upload">
+            <div class="photo-upload-icon">📷</div>
+            <div class="photo-upload-text">Add produce photo</div>
+            <div class="photo-upload-sub">Clear photo = more buyer interest</div>
+          </div>
+          <div class="form-field">
+            <div class="field-label">Crop Type</div>
+            <select class="field-select">
+              <option>🍅 Tomatoes (Roma)</option>
+              <option>🌽 Maize</option>
+              <option>🍠 Irish Potato</option>
+              <option>🧅 Onion</option>
+              <option>🫘 Soybeans</option>
+              <option>🍚 Rice</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <div class="field-label">Quantity Available</div>
+            <input class="field-input" type="text" placeholder="e.g. 200 kg or 10 bags" value="200 kg">
+          </div>
+          <div class="form-field">
+            <div class="field-label">Unit of Sale</div>
+            <select class="field-select">
+              <option>Per basket (20kg)</option>
+              <option>Per bag (50kg)</option>
+              <option>Per kg</option>
+              <option>Per tonne</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <div class="field-label">Your Price (₦ per unit)</div>
+            <input class="field-input" type="text" placeholder="e.g. 2500" value="2500">
+            <div class="price-suggest">
+              💡 Plateau avg today: <strong>₦2,100</strong> · Lagos: <strong>₦8,500</strong>. Your price is fair.
+            </div>
+          </div>
+          <div class="form-field">
+            <div class="field-label">Harvest Date</div>
+            <input class="field-input" type="text" placeholder="When was this harvested?" value="2 days ago (Mar 16)">
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+        <div class="add-actions">
+          <button class="btn btn-primary btn-full" onclick="showScreen('home')">Continue — Logistics Setup →</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           SCREEN: ORDERS
+      ══════════════════════════ -->
+      <div class="screen" id="screen-orders">
+        <div style="font-size:11px;display:flex;justify-content:space-between;padding:10px 20px 6px;background:#fff;font-weight:600;color:var(--ink);">
+          <span>9:41</span><span>📶 100%</span>
+        </div>
+        <div class="topbar" style="padding-top:4px;">
+          <div class="topbar-title">Orders</div>
+        </div>
+        <div class="chip-row">
+          <div class="chip active">All</div>
+          <div class="chip">Active</div>
+          <div class="chip">In Transit</div>
+          <div class="chip">Completed</div>
+        </div>
+        <div class="scroll-area">
+          <div class="order-card">
+            <div class="order-header">
+              <div class="order-id">Order #2851</div>
+              <div class="order-status status-transit">🚚 In Transit</div>
+            </div>
+            <div class="order-item">
+              <div class="order-emoji">🍅</div>
+              <div>
+                <div class="order-name">Roma Tomatoes — 5 baskets</div>
+                <div class="order-sub">Buyer: Chioma Okafor, Lagos · GIG Logistics</div>
+              </div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:65%;"></div></div>
+            <div class="progress-labels">
+              <span>Confirmed</span><span>Pickup</span><span style="color:var(--g600);font-weight:600;">In Transit</span><span>Delivered</span>
+            </div>
+            <div class="order-footer">
+              <div class="order-total">₦12,500</div>
+              <div class="track-btn">Track Live →</div>
+            </div>
+          </div>
+
+          <div class="order-card">
+            <div class="order-header">
+              <div class="order-id">Order #2848</div>
+              <div class="order-status status-pending">⏳ Awaiting Pickup</div>
+            </div>
+            <div class="order-item">
+              <div class="order-emoji">🌽</div>
+              <div>
+                <div class="order-name">Yellow Maize — 10 bags</div>
+                <div class="order-sub">Buyer: Dangote Foods, Abuja</div>
+              </div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:35%;"></div></div>
+            <div class="progress-labels">
+              <span>Confirmed</span><span style="color:var(--a600);font-weight:600;">Pickup</span><span>Transit</span><span>Done</span>
+            </div>
+            <div class="order-footer">
+              <div class="order-total">₦98,000</div>
+              <div class="track-btn">View Details →</div>
+            </div>
+          </div>
+
+          <div class="order-card">
+            <div class="order-header">
+              <div class="order-id">Order #2845</div>
+              <div class="order-status status-done">✅ Completed</div>
+            </div>
+            <div class="order-item">
+              <div class="order-emoji">🍠</div>
+              <div>
+                <div class="order-name">Irish Potato — 8 bags</div>
+                <div class="order-sub">Buyer: Fresh Foods Market, PH</div>
+              </div>
+            </div>
+            <div class="order-footer" style="margin-top:10px;padding-top:10px;">
+              <div class="order-total">₦108,000</div>
+              <div style="font-size:11px;color:var(--ink3);">Paid · Mar 15, 2:10 PM</div>
+            </div>
+          </div>
+          <div style="height:80px;"></div>
+        </div>
+        <div class="bottomnav">
+          <div class="bnav-item" onclick="showScreen('home')"><div class="bnav-icon">🏠</div>Home</div>
+          <div class="bnav-item" onclick="showScreen('market')"><div class="bnav-icon">🛒</div>Market</div>
+          <div class="bnav-item" onclick="showScreen('map')"><div class="bnav-icon">📍</div>Map</div>
+          <div class="bnav-item" onclick="showScreen('learn')"><div class="bnav-icon">📚</div>Learn</div>
+          <div class="bnav-item active"><div class="bnav-icon">📋</div>Orders</div>
+        </div>
+      </div>
+
+    </div><!-- end phone-screen -->
+  </div><!-- end phone-frame -->
+
+</div><!-- end outer -->
+
+<script>
+/* ═══════════════════════════════
+   SCREEN NAVIGATION
+═══════════════════════════════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById('screen-'+id);
+  if(s){s.classList.add('active');}
+  // Update sidebar nav
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const nb=document.getElementById('nav-'+id);
+  if(nb)nb.classList.add('active');
+}
+
+/* ═══════════════════════════════
+   ROLE SWITCH
+═══════════════════════════════ */
+function setRole(role){
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('role-'+role).classList.add('active');
+  // Toggle home views
+  document.getElementById('home-farmer').style.display=role==='farmer'?'block':'none';
+  document.getElementById('home-buyer').style.display=role==='buyer'?'block':'none';
+}
+
+/* ═══════════════════════════════
+   ONBOARDING ROLE CARDS
+═══════════════════════════════ */
+function selectOnboardRole(r){
+  ['farmer','buyer','supplier'].forEach(x=>{
+    document.getElementById('ob-'+x)?.classList.remove('active');
+  });
+  document.getElementById('ob-'+r)?.classList.add('active');
+}
+
+/* ═══════════════════════════════
+   PRICE MAP DATA
+═══════════════════════════════ */
+const stateData={
+  tomatoes:{
+    'LG':{name:'Lagos',price:8500,level:'high',insight:'Most expensive for tomatoes.'},
+    'KN':{name:'Kano',price:4500,level:'mid'},
+    'PL':{name:'Plateau',price:2100,level:'low',insight:'Cheapest! Best to buy here.'},
+    'RV':{name:'Rivers',price:7800,level:'high'},
+    'OY':{name:'Oyo',price:6800,level:'high'},
+    'KD':{name:'Kaduna',price:4800,level:'mid'},
+    'FC':{name:'FCT',price:7500,level:'high'},
+    'AN':{name:'Anambra',price:5200,level:'mid'},
+    'NW':{name:'Nassarawa',price:4600,level:'mid'},
+    'BC':{name:'Bauchi',price:2800,level:'low'},
+    'GM':{name:'Gombe',price:2600,level:'low'},
+    'AD':{name:'Adamawa',price:2400,level:'low'},
+    'KB':{name:'Kebbi',price:2200,level:'low'},
+    'SK':{name:'Sokoto',price:2400,level:'low'},
+    'ZM':{name:'Zamfara',price:3800,level:'mid'},
+    'KT':{name:'Katsina',price:4200,level:'mid'},
+    'JG':{name:'Jigawa',price:3900,level:'mid'},
+    'YB':{name:'Yobe',price:3100,level:'low'},
+    'BN':{name:'Benue',price:3900,level:'mid'},
+    'KG':{name:'Kogi',price:4400,level:'mid'},
+    'KW':{name:'Kwara',price:4200,level:'mid'},
+    'NG':{name:'Niger',price:6200,level:'high'},
+    'OS':{name:'Osun',price:6500,level:'high'},
+    'OD':{name:'Ondo',price:5900,level:'high'},
+    'ED':{name:'Edo',price:6300,level:'high'},
+    'EN':{name:'Enugu',price:4900,level:'mid'},
+    'AB':{name:'Abia',price:4700,level:'mid'},
+    'CR':{name:'C.River',price:5400,level:'mid'},
+    'AK':{name:'A.Ibom',price:5100,level:'mid'},
+    'OG':{name:'Ogun',price:7200,level:'high'},
+    'EK':{name:'Ekiti',price:6100,level:'high'},
+    'IM':{name:'Imo',price:5700,level:'high'},
+    'EB':{name:'Ebonyi',price:5600,level:'high'},
+    'DT':{name:'Delta',price:6900,level:'high'},
+    'BY':{name:'Bayelsa',price:8000,level:'high'},
+    'TB':{name:'Taraba',price:3700,level:'mid'},
+  },
+  maize:{
+    'LG':{name:'Lagos',price:18000,level:'high'},
+    'KN':{name:'Kano',price:10500,level:'mid'},
+    'PL':{name:'Plateau',price:9800,level:'mid'},
+    'RV':{name:'Rivers',price:16000,level:'high'},
+    'OY':{name:'Oyo',price:14000,level:'high'},
+    'KD':{name:'Kaduna',price:9200,level:'low'},
+    'FC':{name:'FCT',price:15000,level:'high'},
+    'AN':{name:'Anambra',price:12000,level:'mid'},
+    'NW':{name:'Nassarawa',price:8800,level:'low'},
+    'BC':{name:'Bauchi',price:8500,level:'low'},
+    'GM':{name:'Gombe',price:8200,level:'low'},
+    'AD':{name:'Adamawa',price:8000,level:'low'},
+    'KB':{name:'Kebbi',price:7800,level:'low'},
+    'SK':{name:'Sokoto',price:8100,level:'low'},
+    'ZM':{name:'Zamfara',price:9000,level:'low'},
+    'KT':{name:'Katsina',price:9500,level:'low'},
+    'JG':{name:'Jigawa',price:9300,level:'low'},
+    'YB':{name:'Yobe',price:8700,level:'low'},
+    'BN':{name:'Benue',price:9000,level:'low'},
+    'KG':{name:'Kogi',price:11000,level:'mid'},
+    'KW':{name:'Kwara',price:10800,level:'mid'},
+    'NG':{name:'Niger',price:10200,level:'mid'},
+    'OS':{name:'Osun',price:15000,level:'high'},
+    'OD':{name:'Ondo',price:13500,level:'high'},
+    'ED':{name:'Edo',price:13000,level:'high'},
+    'EN':{name:'Enugu',price:11500,level:'mid'},
+    'AB':{name:'Abia',price:11000,level:'mid'},
+    'CR':{name:'C.River',price:12000,level:'mid'},
+    'AK':{name:'A.Ibom',price:13000,level:'high'},
+    'OG':{name:'Ogun',price:16500,level:'high'},
+    'EK':{name:'Ekiti',price:14000,level:'high'},
+    'IM':{name:'Imo',price:12500,level:'mid'},
+    'EB':{name:'Ebonyi',price:11800,level:'mid'},
+    'DT':{name:'Delta',price:14500,level:'high'},
+    'BY':{name:'Bayelsa',price:17000,level:'high'},
+    'TB':{name:'Taraba',price:9500,level:'low'},
+  }
+};
+// Default other crops with simple pricing
+['yam','onion','rice'].forEach(crop=>{
+  stateData[crop]={};
+  Object.keys(stateData.tomatoes).forEach(k=>{
+    const base={yam:12000,onion:18000,rice:45000}[crop];
+    const factor={low:0.6,mid:1.0,high:1.5}[stateData.tomatoes[k].level];
+    stateData[crop][k]={
+      name:stateData.tomatoes[k].name,
+      price:Math.round(base*factor/100)*100,
+      level:stateData.tomatoes[k].level
+    };
+  });
+});
+
+let currentCrop='tomatoes';
+let selectedState='PL';
+
+const stateLayout=[
+  'KB','SK','ZM','KT','KN','JG','YB',
+  'NG','KD','BC','GM','AD','BO','TB',
+  'FC','NW','PL','BN','KG','KW','--',
+  'OY','OS','EK','OD','ED','AN','EN',
+  'LG','OG','--','CR','AK','AB','RV',
+  'DT','BY','IM','EB','--','--','--'
+];
+
+function buildGrid(){
+  const grid=document.getElementById('nigeria-grid');
+  if(!grid)return;
+  grid.innerHTML='';
+  const data=stateData[currentCrop];
+  stateLayout.forEach(code=>{
+    const btn=document.createElement('div');
+    btn.className='state-btn';
+    if(code==='--'||code==='BO'){
+      btn.className='state-btn low';btn.style.opacity='0.2';btn.style.cursor='default';
+      btn.textContent='';
+    } else {
+      const d=data[code];
+      if(!d){btn.className='state-btn low';btn.style.opacity='0.15';btn.textContent='';return;}
+      btn.classList.add(d.level);
+      btn.textContent=code;
+      if(code===selectedState)btn.classList.add('selected');
+      btn.onclick=()=>selectState(code);
+      btn.title=d.name+' — ₦'+d.price.toLocaleString();
+    }
+    grid.appendChild(btn);
+  });
+}
+
+function selectState(code){
+  selectedState=code;
+  buildGrid();
+  updateSheet();
+}
+
+function updateSheet(){
+  const data=stateData[currentCrop];
+  const d=data[selectedState];
+  if(!d)return;
+  document.getElementById('sheet-state-name').textContent='📍 '+d.name+' State';
+  document.getElementById('sheet-state-meta').textContent=d.name+' · Updated 1h ago';
+  // Show best tag
+  const allPrices=Object.values(data).map(x=>x.price);
+  const min=Math.min(...allPrices);
+  const max=Math.max(...allPrices);
+  const tag=document.getElementById('sheet-buy-tag');
+  if(d.price===min){tag.textContent='✅ Cheapest State';tag.className='tag tag-g';}
+  else if(d.price===max){tag.textContent='⚠️ Most Expensive';tag.className='tag tag-r';}
+  else{tag.textContent='📊 Mid Range';tag.className='tag tag-a';}
+  // Price rows
+  const cropEmoji={tomatoes:'🍅',maize:'🌽',yam:'🍠',onion:'🧅',rice:'🍚'};
+  const cropUnit={tomatoes:'basket',maize:'bag(50kg)',yam:'bag',onion:'bag',rice:'bag(50kg)'};
+  const rows=document.getElementById('price-rows');
+  rows.innerHTML='';
+  // Show selected crop prominently
+  const sel=document.createElement('div');
+  sel.className='price-row selected-crop';
+  sel.innerHTML=`
+    <div>
+      <div class="price-row-name">${cropEmoji[currentCrop]} ${currentCrop.charAt(0).toUpperCase()+currentCrop.slice(1)}</div>
+      <div class="price-row-range">₦${Math.round(d.price*0.85).toLocaleString()} – ₦${Math.round(d.price*1.15).toLocaleString()} per ${cropUnit[currentCrop]}</div>
+    </div>
+    <div class="price-row-val">₦${d.price.toLocaleString()}</div>
+  `;
+  rows.appendChild(sel);
+  // Show 2 other crops
+  const others=Object.keys(stateData).filter(c=>c!==currentCrop).slice(0,2);
+  others.forEach(c=>{
+    const od=stateData[c][selectedState];
+    if(!od)return;
+    const r=document.createElement('div');
+    r.className='price-row';
+    r.innerHTML=`
+      <div>
+        <div class="price-row-name">${cropEmoji[c]} ${c.charAt(0).toUpperCase()+c.slice(1)}</div>
+        <div class="price-row-range">per ${cropUnit[c]}</div>
+      </div>
+      <div class="price-row-val">₦${od.price.toLocaleString()}</div>
+    `;
+    rows.appendChild(r);
+  });
+  // Insight
+  const cheapState=Object.entries(data).sort((a,b)=>a[1].price-b[1].price)[0];
+  const expState=Object.entries(data).sort((a,b)=>b[1].price-a[1].price)[0];
+  const diff=expState[1].price-d.price;
+  let insightTxt='';
+  if(d.level==='low'){
+    insightTxt=`${d.name} has some of the lowest ${currentCrop} prices. Sell to ${expState[1].name} for up to ₦${diff.toLocaleString()} more profit.`;
+  } else if(d.level==='high'){
+    insightTxt=`Buy from ${cheapState[1].name} instead — save up to ₦${(d.price-cheapState[1].price).toLocaleString()} per unit.`;
+  } else {
+    insightTxt=`${d.name} is mid-range. Cheapest source: ${cheapState[1].name} at ₦${cheapState[1].price.toLocaleString()}. Best to sell: ${expState[1].name} at ₦${expState[1].price.toLocaleString()}.`;
+  }
+  document.getElementById('insight-text').textContent=insightTxt;
+}
+
+function selectCrop(el,crop){
+  currentCrop=crop;
+  document.querySelectorAll('.crop-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  buildGrid();
+  updateSheet();
+}
+
+// Initialize map when map screen is first shown
+const origShow=window.showScreen;
+window.showScreen=function(id){
+  origShow(id);
+  if(id==='map'){
+    buildGrid();
+    updateSheet();
+  }
+};
+
+// Init map on load too
+document.addEventListener('DOMContentLoaded',()=>{
+  buildGrid();
+  updateSheet();
+});
+// Also build it now
+buildGrid();
+updateSheet();
+</script>
+</body>
+</html>
